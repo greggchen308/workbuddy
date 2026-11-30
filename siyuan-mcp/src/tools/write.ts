@@ -63,7 +63,7 @@ export function registerWriteTools(server: McpServer): void {
       },
     },
     async ({ notebook, path, markdown }) => {
-      const scopeCheck = checkWriteScope(notebook, path);
+      const scopeCheck = checkWriteScope(notebook, path, "create");
       if (!scopeCheck.ok) throw new Error(`Refused: ${scopeCheck.reason}`);
       const markerCheck = checkRawIngestMarker(notebook, markdown);
       if (!markerCheck.ok) throw new Error(`Refused: ${markerCheck.reason}`);

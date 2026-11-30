@@ -74,9 +74,18 @@ export function checkRawIngestMarker(notebookId: string, markdown: string): Scop
 
 // hpath is the human-readable path returned by getIDsByHPath / stored in the `blocks.hpath` column,
 // e.g. "/01 PRDs & Reviews/Some Doc Title" or "/Entity/Some Entity".
-export function checkWriteScope(notebookId: string, hpath: string): ScopeCheck {
-  const segments = hpath.replace(/^\/+/, "").split("/");
+// `action` matters only for 01_raw, which is create-only.
+export function checkWriteScope(
+  notebookId: string,
+  hpath: string,
+  action: "create" | "modify" = "modify"
+): ScopeCheck {
+  const segments = hpath.replace(/^\/+/, "").replace(/\/+$/, "").split("/");
   const topSegment = segments[0] ?? "";
+
+  if (segments.some((s) => s.trim() === "" || s.trim() === "." || s.trim() === "..")) {
+    return { ok: false, reason: `"${hpath}" contains an empty, "." or ".." path segment.` };
+  }
 
   if (notebookId === NOTEBOOKS["00_ops"]) {
     if (OPS_SUBFOLDER_ALLOWLIST.includes(topSegment)) {
@@ -109,6 +118,9 @@ export function checkWriteScope(notebookId: string, hpath: string): ScopeCheck {
   }
 
   if (notebookId === NOTEBOOKS["01_raw"]) {
+    if (action !== "create") {
+      return { ok: false, reason: "01_raw is create-only: existing documents there cannot be appended to or edited." };
+    }
     if (segments.length === 1) {
       return { ok: true };
     }

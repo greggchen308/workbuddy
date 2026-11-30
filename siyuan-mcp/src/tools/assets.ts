@@ -1,8 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { extname } from "node:path";
+import { readFile, realpath } from "node:fs/promises";
+import { extname, sep } from "node:path";
 import * as siyuan from "../siyuanClient.js";
 
 /**
@@ -100,6 +100,30 @@ function validateFilename(filename: string): string[] {
   return warnings;
 }
 
+// localPath is an upload from this machine, so it is restricted: the real file (after following
+// symlinks) must itself be an allowed media type matching the destination, and must not be a
+// hidden file or live in a hidden folder (~/.ssh, ~/.aws, .env and so on).
+const EXTENSION_ALIASES: Record<string, string> = { jpeg: "jpg", tiff: "tif" };
+
+function mediaType(path: string): string {
+  const ext = extname(path).replace(/^\./, "").toLowerCase();
+  return EXTENSION_ALIASES[ext] ?? ext;
+}
+
+async function resolveLocalSource(localPath: string, filename: string): Promise<string> {
+  const real = await realpath(localPath);
+  if (real.split(sep).some((part) => part.startsWith("."))) {
+    throw new Error("it is a hidden file or is inside a hidden folder, which this tool never uploads.");
+  }
+  const sourceExt = extname(real).replace(/^\./, "").toLowerCase();
+  if (!ALLOWED_EXTENSIONS.has(sourceExt) || mediaType(real) !== mediaType(filename)) {
+    throw new Error(
+      `the source file type (".${sourceExt}") must be an allowed media type and match the destination filename "${filename}".`
+    );
+  }
+  return real;
+}
+
 function sha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -148,7 +172,7 @@ export function registerAssetTools(server: McpServer): void {
           .optional()
           .describe(
             "Absolute path to a local file to read the bytes from. Provide this OR contentBase64, " +
-              "not both. Convenient when the file is already on this machine."
+              "not both. Must be a media file of the same type as filename, outside hidden folders. Convenient when the file is already on this machine."
           ),
         overwrite: z
           .boolean()
@@ -179,7 +203,7 @@ export function registerAssetTools(server: McpServer): void {
           throw new Error(`localPath must be absolute; got "${localPath}".`);
         }
         try {
-          bytes = new Uint8Array(await readFile(localPath!));
+          bytes = new Uint8Array(await readFile(await resolveLocalSource(localPath!, filename)));
         } catch (err) {
           throw new Error(
             `Could not read localPath "${localPath}": ${err instanceof Error ? err.message : String(err)}`

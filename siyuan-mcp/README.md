@@ -18,10 +18,12 @@ directly to your SiYuan instance over HTTPS. No new public endpoint is created.
   - `02_wiki` root docs matching a known planning-doc naming convention (`PHASE*`,
     `PRD-Phase-*`, `POST-MORTEM-*`, `INCIDENT-*`, `INVESTIGATION*`, `HANDOFF*`,
     `HANDOVER*`, `RCA*`, `GH-*`)
+  - `01_raw`, **create only**: one new top-level doc that carries the marker
+    `Status: [Unprocessed]`. Existing `01_raw` docs cannot be appended to or edited.
   - **Hard-blocked, no exceptions:** `02_wiki`'s ontology folders (`Entity/`, `Concept/`,
     `Url/`, `Event/`, `Decision/`, `Configs/`, `Date/`, `Summary/`, `Decisions/`,
     `general/`), fact-card-shaped content (checked by field-shape, not just path),
-    the named protected pages, and **`01_raw` entirely** — see "Not implemented yet" below.
+    and the named protected pages.
 - **Never `updateBlock` a document root** — hard-refused in code (this was the 2026-07-23
   incident: a raw root update wiped a 13k-char PRD to 3 lines).
 - **Never raw `insertBlock`** — appends go through `appendBlock` only.
@@ -43,7 +45,8 @@ directly to your SiYuan instance over HTTPS. No new public endpoint is created.
   check only if the read-back call itself fails, and the response always states which verification
   was used. Refuses path separators/traversal/control chars/leading dots, refuses extensions
   outside a media allowlist (`svg` excluded — assets are served from the vault's own origin and SVG
-  can carry script), and refuses to overwrite an existing asset unless `overwrite: true`.
+  can carry script), and refuses to overwrite an existing asset unless `overwrite: true`. A `localPath` source must be a media file of the
+  same type as the destination, and not hidden or inside a hidden folder.
   Full evidence: SiYuan doc `20260917130056-wxxj67h`.
 - **Kanban filing runs the full documented flow** (read-increment-verify the shared incident
   counter → create card → bind to board → resolve the real `itemID` → optional Details/Status),
@@ -51,13 +54,8 @@ directly to your SiYuan instance over HTTPS. No new public endpoint is created.
 
 ## Not implemented yet (by design)
 
-**`01_raw` ingestion** is out of scope for this v1. Gregg described this as a longer-horizon,
-"visionary" capability with ingestion rules that aren't defined yet. Writing to `01_raw`
-without those rules would mean improvising them in code — exactly the kind of guessing this
-connector exists to prevent elsewhere. `checkWriteScope` in `src/scope.ts` explicitly refuses
-any `01_raw` write with a message pointing here, rather than silently allowing it. Wire it up
-once the ingestion rules (required `Status: [Unprocessed]` marker, dedupe behavior, etc.) are
-actually specified.
+**`01_raw` ingestion pipeline** is not implemented. The connector can only file a new top-level
+doc with the `Status: [Unprocessed]` marker; it does not process, dedupe or edit what is there.
 
 **Delete/remove operations** — not implemented, matching `siyuan-architect`'s own scoping:
 delete-class actions go through a human review step, not an autonomous tool call.
