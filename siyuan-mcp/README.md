@@ -1,9 +1,8 @@
 # workbuddy-siyuan-mcp
 
-A local **stdio** MCP server that gives a Tencent WorkBuddy agent scoped access to Gregg's
-SiYuan vault at `gcnotes.zeabur.app`, without handing it the raw full-scope SiYuan API token
-or letting it improvise around the write-safety rules in the `zeaburvps` repo's `CLAUDE.md`
-and `.claude/skills/siyuan-architect/`.
+A local **stdio** MCP server that gives a Tencent WorkBuddy agent scoped access to a
+self-hosted SiYuan vault at `<YOUR_VAULT_HOST>`, without handing it the raw full-scope SiYuan
+API token or letting it improvise around the vault's write-safety rules.
 
 It runs on your Mac, spawned by WorkBuddy itself (you never run it manually), and talks
 directly to your SiYuan instance over HTTPS. No new public endpoint is created.
@@ -104,7 +103,7 @@ node node_modules/typescript/bin/tsc -p .
 spawn, your `mcp.json` entry, and live API connectivity:
 
 ```bash
-SIYUAN_API_URL=https://gcnotes.zeabur.app \
+SIYUAN_API_URL=https://<YOUR_VAULT_HOST> \
 SIYUAN_API_TOKEN=<your SiYuan API token> \
 node doctor.mjs
 ```
@@ -135,7 +134,7 @@ instead of `url`):
       "command": "/usr/local/bin/node",
       "args": ["/absolute/path/to/siyuan-mcp/dist/index.js"],
       "env": {
-        "SIYUAN_API_URL": "https://gcnotes.zeabur.app",
+        "SIYUAN_API_URL": "https://<YOUR_VAULT_HOST>",
         "SIYUAN_API_TOKEN": "<your SiYuan API token>"
       },
       "disabled": false
@@ -152,11 +151,7 @@ error surfaced). An absolute path removes that whole class of problem. Find your
 
 WorkBuddy launches and manages the process itself — there is no manual step. Get your
 SiYuan API token from SiYuan's own Settings → About panel if you don't already have it
-noted down; it's the same token this repo's cloud environment uses as `$SIYUAN_API_TOKEN`.
-
-> Your pasted example had a live-looking Exa API key exposed in it (a markdown link that got
-> flattened on copy). If you haven't already, rotate that key in your Exa dashboard — treat
-> anything pasted into a chat as potentially logged.
+noted down; [`.env.example`](.env.example) lists the two variables the server needs.
 
 ## Tools exposed
 
@@ -258,6 +253,3 @@ actually need to exercise the write path and are prepared to clean up afterwards
 there's no automated sync. If Gregg changes the human-reviewed scope or the board's live IDs
 (counter block, AV/view IDs, status options), update both the skill's reference doc and this
 connector's constants together.
-
-This directory is developed inside the private `zeaburvps` repo at
-`connectors/workbuddy-siyuan-mcp/` and published here. Keep the two in step.
